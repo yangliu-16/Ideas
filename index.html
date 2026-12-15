@@ -192,15 +192,15 @@ html[data-theme="dark"] .card{background:rgba(40,38,34,.84)}
 .card:hover{border-color:#d8d0c0;box-shadow:0 4px 12px rgba(60,50,30,.1)}
 .card .meta{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-soft);margin-bottom:6px;flex-wrap:wrap}
 .badge{font-size:11.5px;padding:2px 8px;border-radius:999px;background:var(--accent-soft);border:1px solid transparent;color:var(--accent);display:inline-flex;align-items:center;gap:4px}
-.badge.status-un{background:#fff7e6;color:#b7791f}
-.badge.status-cat{background:#eef7ff;color:#2b6cb0}
-.badge.status-used{background:#eafaf0;color:#2f855a}
-.badge.status-trash{background:#f4f4f6;color:#8a8a92;text-decoration:line-through}
+.badge.status-un{background:#fff7e6;color:#b7791f;cursor:pointer}
+.badge.status-cat{background:#eef7ff;color:#2b6cb0;cursor:pointer}
+.badge.status-used{background:#eafaf0;color:#2f855a;cursor:pointer}
+.badge.status-trash{background:#f4f4f6;color:#8a8a92;text-decoration:line-through;cursor:pointer}
 .badge.tag{background:var(--accent-soft);color:var(--accent)}
 
-.preview{font-size:15.5px;line-height:1.7;overflow:hidden;max-height:6.6em;position:relative;transition:max-height .25s ease;cursor:pointer;user-select:none}
+.preview{font-size:15.5px;line-height:1.7;overflow:hidden;max-height:6.6em;position:relative;transition:max-height .25s ease;cursor:pointer;user-select:none;-webkit-touch-callout:none}
 .preview.clamp::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2.2em;background:linear-gradient(transparent,var(--paper));pointer-events:none}
-.preview.expanded{max-height:none;user-select:text}
+.preview.expanded{max-height:none;user-select:text;-webkit-touch-callout:default}
 .preview.expanded::after{display:none}
 .preview u{text-decoration:underline}
 .preview del,.preview s{text-decoration:line-through;color:var(--text-soft)}
@@ -218,6 +218,26 @@ html[data-theme="dark"] .card{background:rgba(40,38,34,.84)}
 .act:hover{background:var(--accent-soft);color:var(--accent)}
 .act.danger{margin-left:auto}
 .act.danger:hover{color:#e53e3e;background:#fff0f0}
+
+/* 通栏编辑按钮（展开时出现在最底部） */
+.edit-full{
+  display:flex;align-items:center;justify-content:center;gap:6px;width:100%;
+  margin-top:8px;padding:8px 10px;border-radius:8px;
+  background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600;
+  transition:.15s;border:1px dashed var(--accent);
+}
+.edit-full:hover{background:var(--accent);color:#fff;border-color:transparent}
+
+/* 左下角悬浮收起按钮 */
+.floating-collapse{
+  position:sticky;bottom:14px;left:0;z-index:30;
+  display:inline-flex;align-items:center;gap:4px;
+  margin-top:8px;padding:6px 12px;border-radius:999px;
+  background:var(--accent);color:#fff;font-size:12.5px;font-weight:600;
+  box-shadow:0 4px 14px rgba(138,109,75,.4);
+  transition:.15s;width:fit-content;
+}
+.floating-collapse:hover{filter:brightness(1.08)}
 
 /* 编辑区 + 吸顶工具栏 */
 .editor-wrap{margin-top:8px}
@@ -291,6 +311,7 @@ html[data-theme="dark"] .field input{background:rgba(40,38,34,.7)}
   .card .actions{gap:3px}
   .act{padding:4px 6px;font-size:12px}
   .editor-toolbar{top:50px}
+  .floating-collapse{bottom:10px}
 }
 </style>
 </head>
@@ -393,7 +414,6 @@ let currentBookId = null;
 let editingId = null;
 let expandedIds = new Set();
 let filters = { status:'all', q:'' };
-let lastTap = { id:null, time:0 }; // 双击检测
 
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 function nowISO(){ return new Date().toISOString(); }
@@ -617,7 +637,7 @@ function renderCard(item){
   const tagsHtml = (item.tags||[]).map(t=>`<span class="badge tag">#${esc(t)}</span>`).join('');
   const meta = `<div class="meta">
     <span>${fmtTime(item.createdAt)}</span>
-    <span class="badge status-${item.status}">${statusMap[item.status]||'未整理'}</span>
+    <span class="badge status-${item.status}" data-act="status" title="点击切换状态">${statusMap[item.status]||'未整理'}</span>
     ${tagsHtml}
   </div>`;
 
@@ -643,20 +663,29 @@ function renderCard(item){
   }
 
   const previewHtml = item.content
-    ? `<div class="preview ${isExpanded?'expanded':'clamp'}" data-act="toggle-expand" data-dbl="edit">${item.content}</div>`
+    ? `<div class="preview ${isExpanded?'expanded':'clamp'}" data-preview="${item.id}">${item.content}</div>`
     : `<div class="preview" style="color:var(--text-soft)">（无正文）</div>`;
 
   return `<div class="card" data-id="${item.id}">
     ${meta}
     ${previewHtml}
-    <div class="actions">
-      ${item.content ? `<button class="act" data-act="toggle-expand" style="color:var(--accent)">${isExpanded?'▲ 收起':'▼ 展开全文'}</button>` : ''}
-      <button class="act" data-act="tag">🏷 标签</button>
-      <button class="act" data-act="status">↻ 状态</button>
-      <button class="act" data-act="move">📚 移到</button>
-      <button class="act danger" data-act="del">删除</button>
-    </div>
-    ${isExpanded ? `<div style="font-size:11.5px;color:var(--text-soft);margin-top:6px">💡 双击正文即可编辑</div>` : ''}
+    ${isExpanded ? `
+      <div class="actions">
+        <button class="act" data-act="tag">🏷 标签</button>
+        <button class="act" data-act="move">📚 移到</button>
+        <button class="act danger" data-act="del">删除</button>
+      </div>
+      <div style="font-size:11.5px;color:var(--text-soft);margin-top:6px">💡 双击或长按正文可编辑</div>
+      <button class="edit-full" data-act="edit">✏️ 编辑此条灵感</button>
+      <button class="floating-collapse" data-act="toggle-expand">▲ 收起</button>
+    ` : `
+      <div class="actions">
+        <button class="act" data-act="toggle-expand" style="color:var(--accent)">▼ 展开全文</button>
+        <button class="act" data-act="tag">🏷 标签</button>
+        <button class="act" data-act="move">📚 移到</button>
+        <button class="act danger" data-act="del">删除</button>
+      </div>
+    `}
   </div>`;
 }
 
@@ -825,7 +854,7 @@ function bindCardEvents(){
       };
     });
 
-    // 操作按钮
+    // 操作按钮（包括顶部状态气泡）
     card.querySelectorAll('[data-act]').forEach(btn=>{
       btn.onclick = (e)=>{
         if(e.target.tagName === 'IMG') return;
@@ -833,15 +862,42 @@ function bindCardEvents(){
       };
     });
 
-    // 双击正文进入编辑（仅展开时）
-    const preview = card.querySelector('.preview[data-dbl="edit"]');
+    // 预览区：单击展开（已展开时单击不收起）；双击/长按进入编辑
+    const preview = card.querySelector(`[data-preview="${id}"]`);
     if(preview){
+      let longPressTimer = null;
+      let longPressed = false;
+
+      const startLongPress = e=>{
+        if(e.target.tagName === 'IMG') return;
+        longPressed = false;
+        clearTimeout(longPressTimer);
+        longPressTimer = setTimeout(()=>{
+          longPressed = true;
+          startEdit(id);
+        }, 500);
+      };
+      const cancelLongPress = ()=> clearTimeout(longPressTimer);
+
+      preview.addEventListener('pointerdown', startLongPress);
+      preview.addEventListener('pointerup', cancelLongPress);
+      preview.addEventListener('pointercancel', cancelLongPress);
+      preview.addEventListener('pointerleave', cancelLongPress);
+
+      preview.addEventListener('click', e=>{
+        if(e.target.tagName === 'IMG') return;
+        if(longPressed){ longPressed = false; return; }
+        if(!expandedIds.has(id)){
+          expandedIds.add(id);
+          rerenderListOnly();
+        }
+      });
+
+      // 双击进入编辑（仅展开时）
       preview.addEventListener('dblclick', e=>{
         if(e.target.tagName === 'IMG') return;
-        if(!expandedIds.has(id)){ // 未展开时双击 = 展开
-          expandedIds.add(id); rerenderListOnly(); return;
-        }
-        startEdit(id);
+        if(expandedIds.has(id)) startEdit(id);
+        else { expandedIds.add(id); startEdit(id); }
       });
     }
 
@@ -876,7 +932,7 @@ function bindCardEvents(){
 
 function startEdit(id){
   editingId = id;
-  expandedIds.add(id); // 编辑时保持展开
+  expandedIds.add(id);
   rerenderListOnly();
   setTimeout(()=>{
     const ed = document.querySelector(`.card[data-id="${id}"] .editor`);
@@ -891,7 +947,7 @@ function handleAct(act, id, card, item){
     rerenderListOnly();
     return;
   }
-  if(act==='edit'){ startEdit(id); return; } // 兼容旧入口
+  if(act==='edit'){ startEdit(id); return; }
   if(act==='cancel-edit'){ editingId=null; rerenderListOnly(); return; }
   if(act==='save-edit'){
     const ed = card.querySelector('.editor');
