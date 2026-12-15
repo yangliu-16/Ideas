@@ -191,16 +191,22 @@ html[data-theme="dark"] select,html[data-theme="dark"] .mini{background:rgba(40,
 html[data-theme="dark"] .card{background:rgba(40,38,34,.84)}
 .card:hover{border-color:#d8d0c0;box-shadow:0 4px 12px rgba(60,50,30,.1)}
 .card .meta{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-soft);margin-bottom:6px;flex-wrap:wrap}
-.badge{font-size:11.5px;padding:2px 8px;border-radius:999px;background:var(--accent-soft);border:1px solid transparent;color:var(--accent);display:inline-flex;align-items:center;gap:4px}
-.badge.status-un{background:#fff7e6;color:#b7791f;cursor:pointer}
-.badge.status-cat{background:#eef7ff;color:#2b6cb0;cursor:pointer}
-.badge.status-used{background:#eafaf0;color:#2f855a;cursor:pointer}
-.badge.status-trash{background:#f4f4f6;color:#8a8a92;text-decoration:line-through;cursor:pointer}
+.badge{font-size:11.5px;padding:2px 8px;border-radius:999px;background:var(--accent-soft);border:1px solid transparent;color:var(--accent);display:inline-flex;align-items:center;gap:4px;transition:.15s}
+.badge.status-un{background:#fff7e6;color:#b7791f}
+.badge.status-cat{background:#eef7ff;color:#2b6cb0}
+.badge.status-used{background:#eafaf0;color:#2f855a}
+.badge.status-trash{background:#f4f4f6;color:#8a8a92;text-decoration:line-through}
 .badge.tag{background:var(--accent-soft);color:var(--accent)}
+.badge.clickable{cursor:pointer}
+.badge.clickable:hover{filter:brightness(.95);transform:scale(1.04)}
+.badge.status-un:hover{box-shadow:0 0 0 2px rgba(183,121,31,.25)}
+.badge.status-cat:hover{box-shadow:0 0 0 2px rgba(43,108,176,.25)}
+.badge.status-used:hover{box-shadow:0 0 0 2px rgba(47,133,90,.25)}
+.badge.status-trash:hover{box-shadow:0 0 0 2px rgba(138,138,146,.25)}
 
 .preview{font-size:15.5px;line-height:1.7;overflow:hidden;max-height:6.6em;position:relative;transition:max-height .25s ease;cursor:pointer;user-select:none;-webkit-touch-callout:none}
 .preview.clamp::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2.2em;background:linear-gradient(transparent,var(--paper));pointer-events:none}
-.preview.expanded{max-height:none;user-select:text;-webkit-touch-callout:default}
+.preview.expanded{max-height:none;user-select:text}
 .preview.expanded::after{display:none}
 .preview u{text-decoration:underline}
 .preview del,.preview s{text-decoration:line-through;color:var(--text-soft)}
@@ -212,31 +218,20 @@ html[data-theme="dark"] .card{background:rgba(40,38,34,.84)}
 .hl-pink{background:var(--hl-pink)}
 .preview img,.editor img,.capture-editor img{max-width:100%;border-radius:8px;margin:6px 0;display:block;cursor:zoom-in}
 
-.card .actions{display:flex;gap:4px;margin-top:8px;flex-wrap:nowrap;align-items:center;overflow-x:auto;scrollbar-width:none}
+.card .actions{display:flex;gap:4px;margin-top:8px;flex-wrap:nowrap;align-items:center;overflow-x:auto;scrollbar-width:none;position:relative}
 .card .actions::-webkit-scrollbar{display:none}
 .act{font-size:12.5px;padding:5px 8px;border-radius:8px;color:var(--text-soft);transition:.15s;white-space:nowrap}
 .act:hover{background:var(--accent-soft);color:var(--accent)}
 .act.danger{margin-left:auto}
 .act.danger:hover{color:#e53e3e;background:#fff0f0}
-
-.edit-full{
-  display:flex;align-items:center;justify-content:center;gap:6px;width:100%;
-  margin-top:8px;padding:8px 10px;border-radius:8px;
-  background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600;
-  transition:.15s;border:1px dashed var(--accent);
+/* 浮动跟随左下角的收起/展开按钮 */
+.act.sticky-collapse{
+  position:sticky;left:0;z-index:6;background:var(--accent-soft);color:var(--accent);
+  box-shadow:2px 0 6px rgba(246,244,239,.9);
 }
-.edit-full:hover{background:var(--accent);color:#fff;border-color:transparent}
+html[data-theme="dark"] .act.sticky-collapse{box-shadow:2px 0 6px rgba(22,21,20,.9)}
 
-.floating-collapse{
-  position:sticky;bottom:14px;left:0;z-index:30;
-  display:inline-flex;align-items:center;gap:4px;
-  margin-top:8px;padding:6px 12px;border-radius:999px;
-  background:var(--accent);color:#fff;font-size:12.5px;font-weight:600;
-  box-shadow:0 4px 14px rgba(138,109,75,.4);
-  transition:.15s;width:fit-content;
-}
-.floating-collapse:hover{filter:brightness(1.08)}
-
+/* 编辑区 + 吸顶工具栏 */
 .editor-wrap{margin-top:8px}
 .editor-toolbar{
   display:flex;gap:4px;flex-wrap:wrap;align-items:center;
@@ -247,7 +242,7 @@ html[data-theme="dark"] .card{background:rgba(40,38,34,.84)}
 .editor{
   min-height:140px;outline:none;border:1px solid var(--line);border-radius:10px;
   padding:12px 14px;line-height:1.7;font-size:15.5px;background:rgba(255,255,255,.7);
-  transition:border-color .15s;scroll-margin-top:80px;
+  transition:border-color .15s;
 }
 html[data-theme="dark"] .editor{background:rgba(40,38,34,.7)}
 .editor:focus{border-color:var(--accent)}
@@ -281,6 +276,7 @@ html[data-theme="dark"] .ebtn:hover{background:#2c2620}
 html[data-theme="dark"] .field input{background:rgba(40,38,34,.7)}
 .field input:focus{border-color:var(--accent)}
 
+/* 图片全屏查看器 */
 .img-viewer{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.92);display:none;flex-direction:column}
 .img-viewer.show{display:flex}
 .img-viewer .iv-top{display:flex;justify-content:flex-end;padding:12px 16px;color:#fff}
@@ -307,7 +303,6 @@ html[data-theme="dark"] .field input{background:rgba(40,38,34,.7)}
   .card .actions{gap:3px}
   .act{padding:4px 6px;font-size:12px}
   .editor-toolbar{top:50px}
-  .floating-collapse{bottom:10px}
 }
 </style>
 </head>
@@ -631,14 +626,15 @@ function renderCard(item){
   const isExpanded = expandedIds.has(item.id);
   const statusMap = {un:'未整理',cat:'已归类',used:'已用',trash:'废弃'};
   const tagsHtml = (item.tags||[]).map(t=>`<span class="badge tag">#${esc(t)}</span>`).join('');
+  // 顶部状态气泡可直接点击切换状态
   const meta = `<div class="meta">
     <span>${fmtTime(item.createdAt)}</span>
-    <span class="badge status-${item.status}" data-act="status" title="点击切换状态">${statusMap[item.status]||'未整理'}</span>
+    <span class="badge status-${item.status} clickable" data-act="status" title="点击切换状态">${statusMap[item.status]||'未整理'}</span>
     ${tagsHtml}
   </div>`;
 
   if(isEditing){
-    return `<div class="card" data-id="${item.id}">
+    return `<div class="card editing" data-id="${item.id}">
       ${meta}
       <div class="editor-wrap">
         ${editorToolbarHtml()}
@@ -665,23 +661,13 @@ function renderCard(item){
   return `<div class="card" data-id="${item.id}">
     ${meta}
     ${previewHtml}
-    ${isExpanded ? `
-      <div class="actions">
-        <button class="act" data-act="tag">🏷 标签</button>
-        <button class="act" data-act="move">📚 移到</button>
-        <button class="act danger" data-act="del">删除</button>
-      </div>
-      <div style="font-size:11.5px;color:var(--text-soft);margin-top:6px">💡 双击或长按正文可编辑</div>
-      <button class="edit-full" data-act="edit">✏️ 编辑此条灵感</button>
-      <button class="floating-collapse" data-act="toggle-expand">▲ 收起</button>
-    ` : `
-      <div class="actions">
-        <button class="act" data-act="toggle-expand" style="color:var(--accent)">▼ 展开全文</button>
-        <button class="act" data-act="tag">🏷 标签</button>
-        <button class="act" data-act="move">📚 移到</button>
-        <button class="act danger" data-act="del">删除</button>
-      </div>
-    `}
+    <div class="actions">
+      ${item.content ? `<button class="act sticky-collapse" data-act="toggle-expand">${isExpanded?'▲ 收起':'▼ 展开全文'}</button>` : ''}
+      <button class="act" data-act="tag">🏷 标签</button>
+      <button class="act" data-act="move">📚 移到</button>
+      <button class="act danger" data-act="del">删除</button>
+    </div>
+    ${isExpanded ? `<div style="font-size:11.5px;color:var(--text-soft);margin-top:6px">💡 双击正文即可编辑（光标定位到双击处）</div>` : ''}
   </div>`;
 }
 
@@ -850,7 +836,7 @@ function bindCardEvents(){
       };
     });
 
-    // 操作按钮（包括顶部状态气泡）
+    // 操作按钮
     card.querySelectorAll('[data-act]').forEach(btn=>{
       btn.onclick = (e)=>{
         if(e.target.tagName === 'IMG') return;
@@ -858,183 +844,91 @@ function bindCardEvents(){
       };
     });
 
-    // 预览区：单击展开（已展开时单击不收起）；双击/长按进入编辑
+    // 预览区：单击未展开时展开；已展开单击不收起；双击进入编辑并定位光标
     const preview = card.querySelector(`[data-preview="${id}"]`);
     if(preview){
-      let longPressTimer = null;
-      let longPressed = false;
-
-      const startLongPress = e=>{
-        if(e.target.tagName === 'IMG') return;
-        longPressed = false;
-        clearTimeout(longPressTimer);
-        longPressTimer = setTimeout(()=>{
-          longPressed = true;
-          // 记录长按位置偏移
-          let offset = null;
-          const sel = window.getSelection();
-          if(sel && sel.rangeCount){
-            const r = sel.getRangeAt(0);
-            if(preview.contains(r.startContainer)){
-              try{ offset = getTextOffset(preview, r.startContainer, r.startOffset); }catch(_){}
-            }
-          }
-          startEdit(id, offset);
-        }, 500);
-      };
-      const cancelLongPress = ()=> clearTimeout(longPressTimer);
-
-      preview.addEventListener('pointerdown', startLongPress);
-      preview.addEventListener('pointerup', cancelLongPress);
-      preview.addEventListener('pointercancel', cancelLongPress);
-      preview.addEventListener('pointerleave', cancelLongPress);
-
       preview.addEventListener('click', e=>{
         if(e.target.tagName === 'IMG') return;
-        if(longPressed){ longPressed = false; return; }
         if(!expandedIds.has(id)){
           expandedIds.add(id);
           rerenderListOnly();
         }
       });
-
-      // 双击进入编辑，并定位到双击处的文字位置
       preview.addEventListener('dblclick', e=>{
         if(e.target.tagName === 'IMG') return;
-        let offset = null;
-        const sel = window.getSelection();
-        if(sel && sel.rangeCount){
-          const r = sel.getRangeAt(0);
-          if(preview.contains(r.startContainer)){
-            try{ offset = getTextOffset(preview, r.startContainer, r.startOffset); }catch(_){}
+        e.preventDefault();
+        let caretRange = null;
+        try{
+          if(document.caretRangeFromPoint){
+            caretRange = document.caretRangeFromPoint(e.clientX, e.clientY);
+          } else if(document.caretPositionFromPoint){
+            const pos = document.caretPositionFromPoint(e.clientX, e.clientY);
+            if(pos){
+              caretRange = document.createRange();
+              caretRange.setStart(pos.offsetNode, pos.offset);
+              caretRange.collapse(true);
+            }
           }
-        }
+        }catch(_){}
         expandedIds.add(id);
-        startEdit(id, offset);
+        startEdit(id, caretRange);
       });
     }
 
-    // 已进入编辑态的卡片绑定
-    if(card.querySelector('.editor')){
-      bindSingleCardEditor(card, id, item);
+    const editor = card.querySelector('.editor');
+    if(editor){
+      editor.addEventListener('input', ()=> saveEditorDraft(card, id));
+      editor.addEventListener('keyup', ()=> markToolbarState(card));
+      editor.addEventListener('mouseup', ()=> markToolbarState(card));
+      editor.addEventListener('paste', handlePasteImage);
+      editor.addEventListener('click', e=> e.stopPropagation());
+      editor.addEventListener('keydown', e=>{
+        if((e.metaKey||e.ctrlKey) && e.key === 'Enter'){
+          e.preventDefault();
+          handleAct('save-edit', id, card, item);
+        }
+        if((e.metaKey||e.ctrlKey) && ['b','i','u'].includes(e.key.toLowerCase())){
+          e.preventDefault();
+          document.execCommand(e.key.toLowerCase()==='u'?'underline':e.key.toLowerCase()==='b'?'bold':'italic', false, null);
+          saveEditorDraft(card, id);
+        }
+      });
     }
-  });
-}
-
-/* 只给单张卡片编辑区绑定事件 */
-function bindSingleCardEditor(card, id, item){
-  const book = currentBook();
-  card.querySelectorAll('.ebtn[data-cmd]').forEach(btn=>{
-    btn.onmousedown = e=>e.preventDefault();
-    btn.onclick = ()=>{
-      document.execCommand(btn.dataset.cmd, false, null);
-      saveEditorDraft(card, id); markToolbarState(card);
-    };
-  });
-  card.querySelectorAll('.ebtn[data-hl]').forEach(btn=>{
-    btn.onmousedown = e=>e.preventDefault();
-    btn.onclick = ()=>{
-      applyHighlight(card.querySelector('.editor'), btn.dataset.hl);
-      saveEditorDraft(card, id);
-    };
-  });
-  card.querySelectorAll('[data-act]').forEach(btn=>{
-    btn.onclick = e=>{
-      if(e.target.tagName === 'IMG') return;
-      handleAct(btn.dataset.act, id, card, item);
-    };
-  });
-
-  const editor = card.querySelector('.editor');
-  if(editor){
-    editor.addEventListener('input', ()=> saveEditorDraft(card, id));
-    editor.addEventListener('keyup', ()=> markToolbarState(card));
-    editor.addEventListener('mouseup', ()=> markToolbarState(card));
-    editor.addEventListener('paste', handlePasteImage);
-    editor.addEventListener('keydown', e=>{
-      if((e.metaKey||e.ctrlKey) && e.key === 'Enter'){
-        e.preventDefault();
-        handleAct('save-edit', id, card, item);
-      }
-      if((e.metaKey||e.ctrlKey) && ['b','i','u'].includes(e.key.toLowerCase())){
-        e.preventDefault();
-        document.execCommand(e.key.toLowerCase()==='u'?'underline':e.key.toLowerCase()==='b'?'bold':'italic', false, null);
-        saveEditorDraft(card, id);
-      }
+    const sel = card.querySelector('select[data-act="edit-status"]');
+    if(sel) sel.onchange = ()=>{ item.status = sel.value; touchBook(book); persist(); };
+    card.querySelectorAll('img').forEach(img=>{
+      img.onclick = e=>{
+        e.stopPropagation();
+        openImageViewer(img.src);
+      };
     });
-  }
-  const sel = card.querySelector('select[data-act="edit-status"]');
-  if(sel) sel.onchange = ()=>{ item.status = sel.value; touchBook(book); persist(); };
+  });
 }
 
-/* 计算节点在纯文本中的偏移 */
-function getTextOffset(root, node, offset){
-  const range = document.createRange();
-  range.selectNodeContents(root);
-  range.setEnd(node, offset);
-  return range.toString().length;
-}
-/* 按纯文本偏移还原光标 */
-function setCaretByOffset(root, target){
-  let remaining = target;
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  let node;
-  while((node = walker.nextNode())){
-    const len = node.nodeValue.length;
-    if(remaining <= len){
-      const r = document.createRange();
-      r.setStart(node, remaining);
-      r.collapse(true);
-      const sel = window.getSelection();
-      sel.removeAllRanges();
-      sel.addRange(r);
-      return;
-    }
-    remaining -= len;
-  }
-  placeCaretEnd(root);
-}
-
-/* 原地进入编辑，不重绘整页，保留滚动与光标 */
-function startEdit(id, offset){
-  const book = currentBook();
-  const item = book?.items.find(i=>i.id===id);
-  if(!item) return;
-
+function startEdit(id, caretRange){
   editingId = id;
   expandedIds.add(id);
-
-  const card = document.querySelector(`.card[data-id="${id}"]`);
-  if(!card){ render(); return; }
-
-  // 原地替换卡片内容为编辑态
-  const metaHtml = card.querySelector('.meta')?.outerHTML || '';
-  card.innerHTML = `
-    ${metaHtml}
-    <div class="editor-wrap">
-      ${editorToolbarHtml()}
-      <div class="editor" contenteditable="true" data-placeholder="继续写…">${item.content||''}</div>
-      <div class="editor-foot">
-        <button class="btn-primary" data-act="save-edit">完成</button>
-        <button class="act" data-act="cancel-edit">取消</button>
-        <button class="act" data-act="insert-img">🖼 插图</button>
-        <select class="mini" data-act="edit-status" style="margin-left:auto">
-          <option value="un" ${item.status==='un'?'selected':''}>未整理</option>
-          <option value="cat" ${item.status==='cat'?'selected':''}>已归类</option>
-          <option value="used" ${item.status==='used'?'selected':''}>已用</option>
-          <option value="trash" ${item.status==='trash'?'selected':''}>废弃</option>
-        </select>
-      </div>
-    </div>`;
-
-  bindSingleCardEditor(card, id, item);
-
-  const ed = card.querySelector('.editor');
-  if(ed){
-    ed.focus({preventScroll:true});
-    if(offset != null) setCaretByOffset(ed, offset);
-    else placeCaretEnd(ed);
-  }
+  rerenderListOnly();
+  setTimeout(()=>{
+    const ed = document.querySelector(`.card[data-id="${id}"] .editor`);
+    if(!ed) return;
+    ed.focus();
+    if(caretRange){
+      try{
+        const sel = window.getSelection();
+        const range = document.createRange();
+        if(ed.contains(caretRange.startContainer)){
+          range.setStart(caretRange.startContainer, caretRange.startOffset);
+          range.collapse(true);
+        } else {
+          range.selectNodeContents(ed); range.collapse(false);
+        }
+        sel.removeAllRanges(); sel.addRange(range);
+      }catch(_){ placeCaretEnd(ed); }
+    } else {
+      placeCaretEnd(ed);
+    }
+  }, 30);
 }
 
 function handleAct(act, id, card, item){
@@ -1045,12 +939,7 @@ function handleAct(act, id, card, item){
     return;
   }
   if(act==='edit'){ startEdit(id); return; }
-  if(act==='cancel-edit'){
-    editingId = null;
-    card.outerHTML = renderCard(item);
-    bindCardEvents();
-    return;
-  }
+  if(act==='cancel-edit'){ editingId=null; rerenderListOnly(); return; }
   if(act==='save-edit'){
     const ed = card.querySelector('.editor');
     if(ed){
@@ -1058,10 +947,7 @@ function handleAct(act, id, card, item){
       const autoTags = extractHashtags(stripHtml(item.content));
       if(autoTags.length) item.tags = [...new Set([...(item.tags||[]), ...autoTags])];
     }
-    item.updatedAt = nowISO(); touchBook(book); editingId=null; persist();
-    card.outerHTML = renderCard(item);
-    bindCardEvents();
-    toast('已保存');
+    item.updatedAt = nowISO(); touchBook(book); editingId=null; persist(); rerenderListOnly(); toast('已保存');
     return;
   }
   if(act==='del'){
