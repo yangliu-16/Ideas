@@ -219,7 +219,6 @@ html[data-theme="dark"] .card{background:rgba(40,38,34,.84)}
 .act.danger{margin-left:auto}
 .act.danger:hover{color:#e53e3e;background:#fff0f0}
 
-/* 通栏编辑按钮（展开时出现在最底部） */
 .edit-full{
   display:flex;align-items:center;justify-content:center;gap:6px;width:100%;
   margin-top:8px;padding:8px 10px;border-radius:8px;
@@ -228,7 +227,6 @@ html[data-theme="dark"] .card{background:rgba(40,38,34,.84)}
 }
 .edit-full:hover{background:var(--accent);color:#fff;border-color:transparent}
 
-/* 左下角悬浮收起按钮 */
 .floating-collapse{
   position:sticky;bottom:14px;left:0;z-index:30;
   display:inline-flex;align-items:center;gap:4px;
@@ -239,7 +237,6 @@ html[data-theme="dark"] .card{background:rgba(40,38,34,.84)}
 }
 .floating-collapse:hover{filter:brightness(1.08)}
 
-/* 编辑区 + 吸顶工具栏 */
 .editor-wrap{margin-top:8px}
 .editor-toolbar{
   display:flex;gap:4px;flex-wrap:wrap;align-items:center;
@@ -250,7 +247,7 @@ html[data-theme="dark"] .card{background:rgba(40,38,34,.84)}
 .editor{
   min-height:140px;outline:none;border:1px solid var(--line);border-radius:10px;
   padding:12px 14px;line-height:1.7;font-size:15.5px;background:rgba(255,255,255,.7);
-  transition:border-color .15s;
+  transition:border-color .15s;scroll-margin-top:80px;
 }
 html[data-theme="dark"] .editor{background:rgba(40,38,34,.7)}
 .editor:focus{border-color:var(--accent)}
@@ -284,7 +281,6 @@ html[data-theme="dark"] .ebtn:hover{background:#2c2620}
 html[data-theme="dark"] .field input{background:rgba(40,38,34,.7)}
 .field input:focus{border-color:var(--accent)}
 
-/* 图片全屏查看器 */
 .img-viewer{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.92);display:none;flex-direction:column}
 .img-viewer.show{display:flex}
 .img-viewer .iv-top{display:flex;justify-content:flex-end;padding:12px 16px;color:#fff}
@@ -874,7 +870,16 @@ function bindCardEvents(){
         clearTimeout(longPressTimer);
         longPressTimer = setTimeout(()=>{
           longPressed = true;
-          startEdit(id);
+          // 记录长按位置偏移
+          let offset = null;
+          const sel = window.getSelection();
+          if(sel && sel.rangeCount){
+            const r = sel.getRangeAt(0);
+            if(preview.contains(r.startContainer)){
+              try{ offset = getTextOffset(preview, r.startContainer, r.startOffset); }catch(_){}
+            }
+          }
+          startEdit(id, offset);
         }, 500);
       };
       const cancelLongPress = ()=> clearTimeout(longPressTimer);
@@ -893,51 +898,143 @@ function bindCardEvents(){
         }
       });
 
-      // 双击进入编辑（仅展开时）
+      // 双击进入编辑，并定位到双击处的文字位置
       preview.addEventListener('dblclick', e=>{
         if(e.target.tagName === 'IMG') return;
-        if(expandedIds.has(id)) startEdit(id);
-        else { expandedIds.add(id); startEdit(id); }
+        let offset = null;
+        const sel = window.getSelection();
+        if(sel && sel.rangeCount){
+          const r = sel.getRangeAt(0);
+          if(preview.contains(r.startContainer)){
+            try{ offset = getTextOffset(preview, r.startContainer, r.startOffset); }catch(_){}
+          }
+        }
+        expandedIds.add(id);
+        startEdit(id, offset);
       });
     }
 
-    const editor = card.querySelector('.editor');
-    if(editor){
-      editor.addEventListener('input', ()=> saveEditorDraft(card, id));
-      editor.addEventListener('keyup', ()=> markToolbarState(card));
-      editor.addEventListener('mouseup', ()=> markToolbarState(card));
-      editor.addEventListener('paste', handlePasteImage);
-      editor.addEventListener('keydown', e=>{
-        if((e.metaKey||e.ctrlKey) && e.key === 'Enter'){
-          e.preventDefault();
-          handleAct('save-edit', id, card, item);
-        }
-        if((e.metaKey||e.ctrlKey) && ['b','i','u'].includes(e.key.toLowerCase())){
-          e.preventDefault();
-          document.execCommand(e.key.toLowerCase()==='u'?'underline':e.key.toLowerCase()==='b'?'bold':'italic', false, null);
-          saveEditorDraft(card, id);
-        }
-      });
+    // 已进入编辑态的卡片绑定
+    if(card.querySelector('.editor')){
+      bindSingleCardEditor(card, id, item);
     }
-    const sel = card.querySelector('select[data-act="edit-status"]');
-    if(sel) sel.onchange = ()=>{ item.status = sel.value; touchBook(book); persist(); };
-    card.querySelectorAll('img').forEach(img=>{
-      img.onclick = e=>{
-        e.stopPropagation();
-        openImageViewer(img.src);
-      };
-    });
   });
 }
 
-function startEdit(id){
+/* 只给单张卡片编辑区绑定事件 */
+function bindSingleCardEditor(card, id, item){
+  const book = currentBook();
+  card.querySelectorAll('.ebtn[data-cmd]').forEach(btn=>{
+    btn.onmousedown = e=>e.preventDefault();
+    btn.onclick = ()=>{
+      document.execCommand(btn.dataset.cmd, false, null);
+      saveEditorDraft(card, id); markToolbarState(card);
+    };
+  });
+  card.querySelectorAll('.ebtn[data-hl]').forEach(btn=>{
+    btn.onmousedown = e=>e.preventDefault();
+    btn.onclick = ()=>{
+      applyHighlight(card.querySelector('.editor'), btn.dataset.hl);
+      saveEditorDraft(card, id);
+    };
+  });
+  card.querySelectorAll('[data-act]').forEach(btn=>{
+    btn.onclick = e=>{
+      if(e.target.tagName === 'IMG') return;
+      handleAct(btn.dataset.act, id, card, item);
+    };
+  });
+
+  const editor = card.querySelector('.editor');
+  if(editor){
+    editor.addEventListener('input', ()=> saveEditorDraft(card, id));
+    editor.addEventListener('keyup', ()=> markToolbarState(card));
+    editor.addEventListener('mouseup', ()=> markToolbarState(card));
+    editor.addEventListener('paste', handlePasteImage);
+    editor.addEventListener('keydown', e=>{
+      if((e.metaKey||e.ctrlKey) && e.key === 'Enter'){
+        e.preventDefault();
+        handleAct('save-edit', id, card, item);
+      }
+      if((e.metaKey||e.ctrlKey) && ['b','i','u'].includes(e.key.toLowerCase())){
+        e.preventDefault();
+        document.execCommand(e.key.toLowerCase()==='u'?'underline':e.key.toLowerCase()==='b'?'bold':'italic', false, null);
+        saveEditorDraft(card, id);
+      }
+    });
+  }
+  const sel = card.querySelector('select[data-act="edit-status"]');
+  if(sel) sel.onchange = ()=>{ item.status = sel.value; touchBook(book); persist(); };
+}
+
+/* 计算节点在纯文本中的偏移 */
+function getTextOffset(root, node, offset){
+  const range = document.createRange();
+  range.selectNodeContents(root);
+  range.setEnd(node, offset);
+  return range.toString().length;
+}
+/* 按纯文本偏移还原光标 */
+function setCaretByOffset(root, target){
+  let remaining = target;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node;
+  while((node = walker.nextNode())){
+    const len = node.nodeValue.length;
+    if(remaining <= len){
+      const r = document.createRange();
+      r.setStart(node, remaining);
+      r.collapse(true);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+      return;
+    }
+    remaining -= len;
+  }
+  placeCaretEnd(root);
+}
+
+/* 原地进入编辑，不重绘整页，保留滚动与光标 */
+function startEdit(id, offset){
+  const book = currentBook();
+  const item = book?.items.find(i=>i.id===id);
+  if(!item) return;
+
   editingId = id;
   expandedIds.add(id);
-  rerenderListOnly();
-  setTimeout(()=>{
-    const ed = document.querySelector(`.card[data-id="${id}"] .editor`);
-    if(ed){ ed.focus(); placeCaretEnd(ed); }
-  }, 30);
+
+  const card = document.querySelector(`.card[data-id="${id}"]`);
+  if(!card){ render(); return; }
+
+  // 原地替换卡片内容为编辑态
+  const metaHtml = card.querySelector('.meta')?.outerHTML || '';
+  card.innerHTML = `
+    ${metaHtml}
+    <div class="editor-wrap">
+      ${editorToolbarHtml()}
+      <div class="editor" contenteditable="true" data-placeholder="继续写…">${item.content||''}</div>
+      <div class="editor-foot">
+        <button class="btn-primary" data-act="save-edit">完成</button>
+        <button class="act" data-act="cancel-edit">取消</button>
+        <button class="act" data-act="insert-img">🖼 插图</button>
+        <select class="mini" data-act="edit-status" style="margin-left:auto">
+          <option value="un" ${item.status==='un'?'selected':''}>未整理</option>
+          <option value="cat" ${item.status==='cat'?'selected':''}>已归类</option>
+          <option value="used" ${item.status==='used'?'selected':''}>已用</option>
+          <option value="trash" ${item.status==='trash'?'selected':''}>废弃</option>
+        </select>
+      </div>
+    </div>`;
+
+  bindSingleCardEditor(card, id, item);
+
+  const ed = card.querySelector('.editor');
+  if(ed){
+    ed.focus({preventScroll:true});
+    if(offset != null) setCaretByOffset(ed, offset);
+    else placeCaretEnd(ed);
+  }
 }
 
 function handleAct(act, id, card, item){
@@ -948,7 +1045,12 @@ function handleAct(act, id, card, item){
     return;
   }
   if(act==='edit'){ startEdit(id); return; }
-  if(act==='cancel-edit'){ editingId=null; rerenderListOnly(); return; }
+  if(act==='cancel-edit'){
+    editingId = null;
+    card.outerHTML = renderCard(item);
+    bindCardEvents();
+    return;
+  }
   if(act==='save-edit'){
     const ed = card.querySelector('.editor');
     if(ed){
@@ -956,7 +1058,10 @@ function handleAct(act, id, card, item){
       const autoTags = extractHashtags(stripHtml(item.content));
       if(autoTags.length) item.tags = [...new Set([...(item.tags||[]), ...autoTags])];
     }
-    item.updatedAt = nowISO(); touchBook(book); editingId=null; persist(); rerenderListOnly(); toast('已保存');
+    item.updatedAt = nowISO(); touchBook(book); editingId=null; persist();
+    card.outerHTML = renderCard(item);
+    bindCardEvents();
+    toast('已保存');
     return;
   }
   if(act==='del'){
